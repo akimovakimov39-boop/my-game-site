@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой Игровой Портал & Портфолио</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        header {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            padding: 40px 20px;
+            text-align: center;
+        }
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+            flex: 1;
+            width: 100%;
+        }
+        .section-title {
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+        
+        /* Стили для игрового блока */
+        .game-wrapper {
+            background-color: #1e293b;
+            border: 2px solid #6366f1;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        canvas {
+            background-color: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            max-width: 100%;
+            display: block;
+            margin: 15px auto;
+        }
+        .controls-hint {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #6366f1;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+        .btn:hover {
+            background-color: #4f46e5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            background-color: #020617;
+            color: #64748b;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎮 Играй прямо на сайте!</h1>
+        <p>Добро пожаловать на мой игровой портал. Проверь свою реакцию!</p>
+    </header>
+
+    <div class="container">
+        <h2 class="section-title">Мини-Игра: Runner 2D</h2>
+        
+        <div class="game-wrapper">
+            <p class="controls-hint">Управление: Нажмите **Пробел** или **кликните мышкой/тапом**, чтобы прыгнуть</p>
+            
+            <canvas id="gameCanvas" width="600" height="250"></canvas>
+            
+            <div>
+                <button class="btn" onclick="restartGame()">Играть заново</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 Мой Игровой Сайт | Создано с помощью HTML, CSS & JS</p>
+    </footer>
+
+    <!-- Скрипт игры -->
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let isPlaying = true;
+        let score = 0;
+        let frame = 0;
+
+        // Игрок
+        const player = {
+            x: 50,
+            y: 170,
+            width: 30,
+            height: 30,
+            dy: 0,
+            gravity: 0.6,
+            jumpPower: -10,
+            grounded: false
+        };
+
+        // Препятствия
+        let obstacles = [];
+
+        // Управление (прыжок)
+        function jump() {
+            if (player.grounded && isPlaying) {
+                player.dy = player.jumpPower;
+                player.grounded = false;
+            }
+        }
+
+        window.addEventListener("keydown", (e) => {
+            if (e.code === "Space") {
+                e.preventDefault();
+                jump();
+            }
+        });
+
+        canvas.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            jump();
+        });
+
+        canvas.addEventListener("mousedown", jump);
+
+        // Функция перезапуска
+        function restartGame() {
+            player.y = 170;
+            player.dy = 0;
+            obstacles = [];
+            score = 0;
+            frame = 0;
+            isPlaying = true;
+            update();
+        }
+
+        // Главный цикл игры
+        function update() {
+            if (!isPlaying) return;
+
+            frame++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Отрисовка земли
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 200);
+            ctx.lineTo(600, 200);
+            ctx.stroke();
+
+            // Физика игрока
+            player.dy += player.gravity;
+            player.y += player.dy;
+
+            if (player.y + player.height >= 200) {
+                player.y = 200 - player.height;
+                player.dy = 0;
+                player.grounded = true;
+            }
+
+            // Отрисовка игрока (синий квадрат)
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Спавн препятствий
+            if (frame % 100 === 0) {
+                obstacles.push({
+                    x: canvas.width,
+                    y: 170,
+                    width: 20,
+                    height: 30
+                });
+            }
+
+            // Движение и отрисовка препятствий
+            for (let i = 0; i < obstacles.length; i++) {
+                let obs = obstacles[i];
+                obs.x -= 5;
+
+                // Отрисовка препятствия (красный квадрат)
+                ctx.fillStyle = "#f43f5e";
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+                // Проверка столкновения
+                if (
+                    player.x < obs.x + obs.width &&
+                    player.x + player.width > obs.x &&
+                    player.y < obs.y + obs.height &&
+                    player.y + player.height > obs.y
+                ) {
+                    isPlaying = false;
+                    ctx.fillStyle = "#f8fafc";
+                    ctx.font = "24px sans-serif";
+                    ctx.fillText("Игра окончена! Очки: " + score, 170, 110);
+                }
+            }
+
+            // Удаление ушедших за экран препятствий и счет
+            if (obstacles.length > 0 && obstacles[0].x < -20) {
+                obstacles.shift();
+                score += 10;
+            }
+
+            // Отрисовка счета
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "16px sans-serif";
+            ctx.fillText("Очки: " + score, 10, 25);
+
+            if (isPlaying) {
+                requestAnimationFrame(update);
+            }
+        }
+
+        // Старт игры
+        update();
+    </script>
+</body>
+</html>
